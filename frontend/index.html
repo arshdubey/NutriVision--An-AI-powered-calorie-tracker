@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Calorie Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4169e1',
+                        secondary: '#38bdf8',
+                        dark: '#1e3a8a',
+                        light: '#eff6ff'
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="style.css">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="text-gray-100 font-sans antialiased min-h-screen flex flex-col items-center relative overflow-x-hidden">
+    <!-- Blurry Classy Background -->
+    <div class="fixed inset-0 z-[-1]">
+        <div class="absolute inset-0 bg-slate-900/80 z-10"></div>
+        <div class="absolute inset-0 bg-gradient-to-br from-blue-900/40 to-slate-900/80 z-10 mix-blend-multiply"></div>
+        <img src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?q=80&w=2047&auto=format&fit=crop" class="w-full h-full object-cover filter blur-[4px] scale-105" alt="Background">
+    </div>
+
+    <!-- Main Container -->
+    <header class="w-full bg-slate-900/80 backdrop-blur-md shadow-sm sticky top-0 z-50 border-b border-slate-700">
+        <div class="max-w-md mx-auto p-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold text-white flex items-center gap-2">
+                <i data-lucide="activity"></i>
+                NutriVision
+            </h1>
+            <button id="toggleLogBtn" class="text-gray-400 hover:text-primary transition">
+                <i data-lucide="calendar"></i>
+            </button>
+        </div>
+    </header>
+
+    <main class="w-full max-w-md mx-auto p-4 flex-1 flex flex-col gap-6">
+        
+        <!-- Scanner Section -->
+        <section id="scannerSection" class="bg-slate-800/80 backdrop-blur-md rounded-3xl shadow-xl shadow-blue-900/50 border border-slate-700 p-6 flex flex-col items-center gap-4">
+            <h2 class="text-lg font-semibold w-full text-center">Scan Your Food</h2>
+            
+            <div id="videoContainer" class="relative w-full aspect-square bg-slate-700/50 rounded-xl overflow-hidden shadow-inner hidden">
+                <video id="cameraFeed" autoplay playsinline class="w-full h-full object-cover"></video>
+                <div class="absolute inset-0 border-2 border-primary/50 border-dashed m-4 rounded-lg pointer-events-none"></div>
+            </div>
+
+            <div id="actionContainer" class="w-full flex gap-4">
+                <button id="openCameraBtn" class="flex-1 aspect-square border-2 border-dashed border-slate-600 rounded-xl flex flex-col items-center justify-center gap-2 text-gray-400 hover:bg-slate-700/50 transition cursor-pointer">
+                    <i data-lucide="camera" class="w-10 h-10 text-gray-400"></i>
+                    <span class="text-sm font-medium">Open Camera</span>
+                </button>
+                <div class="flex-1 aspect-square border-2 border-dashed border-slate-600 rounded-xl flex flex-col items-center justify-center gap-2 text-gray-400 hover:bg-slate-700/50 transition cursor-pointer relative">
+                    <i data-lucide="image" class="w-10 h-10 text-gray-400"></i>
+                    <span class="text-sm font-medium">Choose Photo</span>
+                    <input type="file" id="fileInput" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer">
+                </div>
+            </div>
+
+            <img id="previewImage" class="w-full aspect-square object-cover rounded-xl shadow-sm hidden" />
+
+            <div id="optionalInputs" class="hidden w-full flex-col gap-3 mt-4 mb-2">
+                <div class="flex gap-3">
+                    <div class="flex-1">
+                        <label class="block text-xs font-medium text-gray-400 mb-1">Item Count (Optional)</label>
+                        <input type="number" id="itemCount" min="1" placeholder="e.g. 2" class="w-full bg-slate-800/80 border border-slate-600 rounded-lg px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition shadow-inner">
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-xs font-medium text-gray-400 mb-1">Weight (g) (Optional)</label>
+                        <input type="number" id="itemWeight" min="1" placeholder="e.g. 150" class="w-full bg-slate-800/80 border border-slate-600 rounded-lg px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition shadow-inner">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-3 w-full mt-2">
+                <button id="captureBtn" class="hidden flex-1 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white py-3 rounded-xl font-bold shadow-lg shadow-blue-500/30 transition items-center justify-center gap-2">
+                    <i data-lucide="aperture"></i> Capture
+                </button>
+                <button id="retakeBtn" class="hidden flex-1 bg-slate-700 hover:bg-slate-600 text-gray-200 py-3 rounded-xl font-semibold transition items-center justify-center gap-2">
+                    <i data-lucide="refresh-cw"></i> Retake
+                </button>
+                <button id="analyzeBtn" class="hidden flex-1 bg-gradient-to-r from-indigo-500 to-indigo-400 hover:from-indigo-400 hover:to-indigo-300 text-white py-3 rounded-xl font-bold shadow-lg shadow-indigo-500/30 transition items-center justify-center gap-2">
+                    <i data-lucide="zap"></i> Analyze
+                </button>
+            </div>
+            
+            <div id="loadingIndicator" class="hidden flex-col items-center justify-center py-4 w-full">
+                <i data-lucide="loader-2" class="w-8 h-8 animate-spin text-primary"></i>
+                <p class="text-sm text-gray-500 mt-2 font-medium">AI is analyzing your food...</p>
+            </div>
+        </section>
+
+        <!-- Error Alert -->
+        <div id="errorAlert" class="hidden bg-red-900/50 border-l-4 border-red-500 p-4 rounded-r-lg shadow-sm">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i data-lucide="alert-circle" class="h-5 w-5 text-red-500"></i>
+                </div>
+                <div class="ml-3">
+                    <p id="errorMessage" class="text-sm text-red-200"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <section id="resultsSection" class="hidden bg-slate-800/80 backdrop-blur-md rounded-3xl shadow-xl shadow-blue-900/50 border border-slate-700 p-6 flex-col gap-5 slide-up">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h2 id="foodName" class="text-xl font-bold capitalize text-white">Detected Food</h2>
+                    <p id="foodWeight" class="text-sm text-gray-400">Estimated: --g</p>
+                </div>
+                <div class="text-right">
+                    <div id="totalCalories" class="text-2xl font-black text-primary">--</div>
+                    <div class="text-xs text-gray-400 font-medium">KCAL</div>
+                </div>
+            </div>
+
+            <!-- Macro Progress -->
+            <div class="grid grid-cols-3 gap-4 py-4 border-y border-slate-700">
+                <div class="flex flex-col items-center">
+                    <div class="relative w-16 h-16 flex items-center justify-center">
+                        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                            <path class="text-slate-700" stroke-width="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            <path id="carbsRing" class="text-blue-500" stroke-dasharray="0, 100" stroke-width="3" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        </svg>
+                        <span id="carbsVal" class="absolute text-sm font-bold">--g</span>
+                    </div>
+                    <span class="text-xs text-gray-500 mt-2 font-medium">Carbs</span>
+                </div>
+                <div class="flex flex-col items-center">
+                    <div class="relative w-16 h-16 flex items-center justify-center">
+                        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                            <path class="text-slate-700" stroke-width="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            <path id="proteinRing" class="text-emerald-500" stroke-dasharray="0, 100" stroke-width="3" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        </svg>
+                        <span id="proteinVal" class="absolute text-sm font-bold">--g</span>
+                    </div>
+                    <span class="text-xs text-gray-500 mt-2 font-medium">Protein</span>
+                </div>
+                <div class="flex flex-col items-center">
+                    <div class="relative w-16 h-16 flex items-center justify-center">
+                        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                            <path class="text-slate-700" stroke-width="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            <path id="fatsRing" class="text-yellow-500" stroke-dasharray="0, 100" stroke-width="3" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        </svg>
+                        <span id="fatsVal" class="absolute text-sm font-bold">--g</span>
+                    </div>
+                    <span class="text-xs text-gray-500 mt-2 font-medium">Fats</span>
+                </div>
+            </div>
+
+            <!-- Details Dropdown -->
+            <details class="group border border-slate-700 rounded-xl overflow-hidden">
+                <summary class="flex justify-between items-center font-medium cursor-pointer list-none p-4 bg-slate-800/50 hover:bg-slate-700/50 transition">
+                    <span class="text-sm">Detailed Micronutrients</span>
+                    <span class="transition group-open:rotate-180">
+                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                    </span>
+                </summary>
+                <div class="p-4 bg-slate-800 text-sm text-gray-300 flex flex-col gap-2" id="micronutrientsList">
+                    <!-- Populated by JS -->
+                </div>
+            </details>
+
+            <button id="saveEntryBtn" class="w-full bg-gradient-to-r from-blue-700 to-blue-900 hover:from-blue-600 hover:to-blue-800 text-white py-3 rounded-xl font-bold shadow-lg shadow-slate-500/20 transition items-center justify-center gap-2 mt-2">
+                Save to Daily Log
+            </button>
+        </section>
+
+        <!-- Daily Log Overlay -->
+        <div id="dailyLogOverlay" class="fixed inset-0 bg-black/50 z-[100] hidden items-end sm:items-center justify-center">
+            <div class="bg-slate-900/95 backdrop-blur-xl w-full max-w-md h-[80vh] sm:h-auto sm:max-h-[80vh] sm:rounded-3xl rounded-t-3xl flex flex-col shadow-2xl shadow-blue-900/50 animate-slide-up border border-slate-700">
+                <div class="p-4 border-b border-slate-700 flex justify-between items-center">
+                    <h2 class="text-lg font-bold text-white">Today's Log</h2>
+                    <button id="closeLogBtn" class="p-2 text-gray-400 hover:bg-slate-800 rounded-full transition">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                
+                <div class="p-6 bg-slate-800/50 border-b border-slate-700">
+                    <div class="flex justify-between mb-2">
+                        <span class="text-sm font-medium text-gray-400">Daily Target (2000 kcal)</span>
+                        <span class="text-sm font-bold text-white"><span id="dailyTotalKcal">0</span> kcal</span>
+                    </div>
+                    <div class="w-full bg-slate-700 rounded-full h-3 mb-4">
+                        <div id="dailyKcalBar" class="bg-primary h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    
+                    <div class="flex justify-between text-xs text-gray-500 font-medium">
+                        <span>C: <span id="dailyCarbs">0</span>g</span>
+                        <span>P: <span id="dailyProtein">0</span>g</span>
+                        <span>F: <span id="dailyFats">0</span>g</span>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-4" id="logEntries">
+                    <!-- Log entries populated by JS -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script src="app.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
